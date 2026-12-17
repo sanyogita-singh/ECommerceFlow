@@ -38,6 +38,15 @@ function ProductDetail() {
         return <p>Product not found</p>;
     }
 
+    const handleAddToCart = () => {
+        if (!localStorage.getItem("authToken")) {
+            window.location.href = "/login";
+            return;
+        }
+        addToCart(product.id);
+        console.log(`Product ${product.id} added to cart`);
+    }
+
     return (
         <div className="min-h-screen flex items-center justify-center bg-gray-100 py-10">
             <div className="bg-white shadow-md rounded-2xl max-w-3xl w-full p-8">
@@ -47,7 +56,7 @@ function ProductDetail() {
                         <h2 className="text-lg font-bold p-4">{product.name}</h2>
                         <p className="text-gray-600 font-medium p-4">₹{product.price}</p>
                         <p className="text-gray-600 font-medium p-4">{product.description}</p>
-                        <button onClick={() => addToCart(product)} className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors duration-300">Add to Cart 🛒</button>
+                        <button onClick={handleAddToCart} className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors duration-300">Add to Cart 🛒</button>
                         <div className="flex gap-4 mt-4">
                             <a href="/" className="text-blue-500 hover:underline"> &larr; Back to Products</a>
                         </div>

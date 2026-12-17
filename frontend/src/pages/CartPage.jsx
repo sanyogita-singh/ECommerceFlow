@@ -1,10 +1,11 @@
 import { useCart } from "../context/CardContext.jsx";
+import { Link } from "react-router-dom";
 
 function CartPage() {
-    const { cartItems, removeFromCart, updateQuantity } = useCart();
-
-    const total= cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
-
+    const { cartItems, total, removeFromCart, updateQuantity } = useCart();
+    const BASE_URL = import.meta.env.VITE_DJANGO_BASE_URL;
+    
+    
     return (
         <div className="pt-20 min-h-screen bg-gray-100 p-8">
            <h1 className="text-3xl font-bold mb-6 text-center">Your Cart</h1> 
@@ -14,9 +15,12 @@ function CartPage() {
                 <div className="space-y-4">
                     {cartItems.map((item) => (
                         <div key={item.id} className="bg-white shadow-md rounded-lg p-4 flex items-center gap-4">
+                            <div className="w-24 h-24 flex-shrink-0">
+                                <img src={`${BASE_URL}${item.product_image}`} alt={item.product_name} className="w-24 h-24 object-cover rounded" />
+                            </div>
                             <div className="flex-1">
-                                <h3 className="text-lg font-bold">{item.name}</h3>
-                                <p className="text-gray-600">₹{Number(item.price).toFixed(2)}</p>
+                                <h3 className="text-lg font-bold">{item.product_name}</h3>
+                                <p className="text-gray-600">₹{Number(item.product_price).toFixed(2)}</p>
                             </div>
                             <div className="flex items-center gap-2">
                                 <button onClick={() => updateQuantity(item.id, item.quantity - 1)} className="bg-gray-300 text-gray-700 px-2 py-1 rounded hover:bg-gray-400 transition-colors duration-300">
@@ -33,7 +37,11 @@ function CartPage() {
                         </div>
                     ))}
                     <div className="border-t pt-4 mt-4 flex justify-between items-center">
-                        <h2 className="text-xl font-bold">Total: ₹{total.toFixed(2)}</h2>
+                        <h2 className="text-xl font-bold">Total:</h2>
+                        <p className="text-xl font-semibold">₹{total.toFixed(2)}</p>
+                        <Link to="/checkout" className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors duration-300">
+                        Proceed to Checkout
+                        </Link>
                     </div>
                 </div>
             )}
