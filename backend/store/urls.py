@@ -6,7 +6,7 @@ urlpatterns =[
     path('register/',register_view),
     path('token/',TokenObtainPairView.as_view(),name='token_obtain_pair'),
     path('token/refresh/',TokenRefreshView.as_view(),name='token_refresh'),
-    path('products/', get_products, name='get_products'),
+    path('products/', ProductListView.as_view(), name='get_products'),
     path('categories/', get_categories, name='get_categories'),
     path('products/<int:pk>', get_product, name='get_product'),
     path('cart/', get_cart, name='get_cart'),

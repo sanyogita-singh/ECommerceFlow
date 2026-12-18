@@ -3,15 +3,23 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from django.contrib.auth.models import User
 from rest_framework import status
+from rest_framework import generics, filters
+from django_filters.rest_framework import DjangoFilterBackend
+from .filters import ProductFilter
 from .models import Product, Cart, CartItem, Category, Order, OrderItem
 from .serializers import ProductSerializer,CategorySerializer, CartSerializer, CartItemSerializer, RegisterSerializer, UserSerializer
 
 # Create your views here.
-@api_view(['GET'])
-def get_products(request):
-    products = Product.objects.all()
-    serializer = ProductSerializer(products, many=True)
-    return Response(serializer.data)
+
+class ProductListView(generics.ListAPIView):
+    queryset=Product.objects.select_related('category').order_by('-created_at','-id')
+    serializer_class=ProductSerializer
+    permission_classes=[AllowAny]
+    filter_backends=[DjangoFilterBackend,filters.SearchFilter]
+    filterset_class=ProductFilter
+    search_fields=['name','description','category__name']
+    pagination_class=None
+
 
 @api_view(['GET'])
 def get_product(request, pk):

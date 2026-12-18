@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../context/CardContext.jsx';
 import { clearToken } from '../utils/auth.js';
 import { getToken } from '../utils/auth.js';
+import SearchBar from './SearchBar.jsx';
 
 function Navbar() {
     const {cartItems} = useCart();
@@ -16,10 +17,14 @@ function Navbar() {
     };
 
     return (
-        <nav className="bg-white shadow-md p-4 flex justify-between items-center fixed w-full top-0 left-0 right-0 z-50">
+        <nav className="bg-white shadow-sm p-4
+                flex flex-wrap justify-between
+                items-center gap-4
+                sticky top-0 w-full z-50">
             <Link to="/" className="text-xl font-bold text-gray-800 hover:text-gray-600 transition-colors duration-300">
                 Gunjan's Store
             </Link>
+            <SearchBar/>
             <div className="flex items-center space-x-4">
                 {!isLoggedIn ? (
                    <>

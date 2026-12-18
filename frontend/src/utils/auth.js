@@ -14,10 +14,10 @@ export const getToken = () => {
 
 export const authFetch = (url, options = {}) => {
     const token = getToken();
-    const headers = options.headers ? {...options.headers} : {};
+    const headers = new Headers(options.headers);
     if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-        headers['Content-Type'] = 'application/json';
-        return fetch(url, {...options, headers});
+        headers.set('Authorization', `Bearer ${token}`);
     }
+    return fetch(url, {...options, headers});
+
 };

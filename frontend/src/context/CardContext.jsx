@@ -11,11 +11,22 @@ export const CardProvider = ({children}) => {
 
     //Fetch cart items from backend
     const fetchCart = async () => {
+        if (!getToken()){
+            setCartItems([]);
+            setTotal(0);
+        }
         try {
             const response = await authFetch(`${BASE_URL}/api/cart/`);
+            if(!response.ok){
+                throw new Error(
+                    `Failed to fetch cart:${response.status}`
+                );
+            }
+
             const data = await response.json();
             setCartItems(data.items || []);
             setTotal(data.total || 0);
+            
         } catch (error) {
             console.error('Error fetching cart items:', error);
         }
