@@ -1,13 +1,17 @@
 import { useState, useEffect } from "react";
 import ProductCard from "../components/ProductCard.jsx";
 import { useSearchParams } from "react-router-dom";
- import ProductFilters from "../components/ProductFilter.jsx";
+import ProductFilters from "../components/ProductFilter.jsx";
+import ProductSort from "../components/ProductSort.jsx";
+import Pagination from "../components/Pagination.jsx";
 
 function ProductList() {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [searchParams] = useSearchParams();
+  const [pagination, setPagination] =useState(null);  
+    
   const search = searchParams.get("search") || "";
   const queryString=searchParams.toString();
 
@@ -30,7 +34,9 @@ function ProductList() {
       })
       .then((data) => {
         if (!controller.signal.aborted) {
-          setProducts(data);
+            const{results, ...pageInfo} = data;
+            setProducts(results);
+            setPagination(pageInfo);
         }
       })
       .catch((error) => {
@@ -45,6 +51,7 @@ function ProductList() {
       });
     return () => controller.abort();
   }, [queryString, BASEURL]);
+  console.log("Pagination state:", pagination);
 
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-8">
@@ -62,6 +69,9 @@ function ProductList() {
                 </aside>
                 {/* Product Section */}
                 <main className="min-w-0">
+                    <div className="flex justify-end mb-5">
+                        <ProductSort />
+                    </div>
                     {loading ? (
                         <p>Loading products...</p>
                     ) : error ? (
@@ -71,7 +81,8 @@ function ProductList() {
                     ) : (
                         <>
                             <p className="text-gray-500 mb-4">
-                                {products.length} products found
+                                Showing {products.length} of{" "}
+                                {pagination?.count ?? 0} products
                             </p>
                             <div className="grid grid-cols-1
                                             sm:grid-cols-2
@@ -96,6 +107,12 @@ function ProductList() {
                                     </div>
                                 )}
                             </div>
+                            {pagination && (
+                                <Pagination
+                                    currentPage={pagination.current_page}
+                                    totalPages={pagination.total_pages}
+                                />
+                            )}
                         </>
                     )}
                 </main>

@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework import generics, filters
 from django_filters.rest_framework import DjangoFilterBackend
 from .filters import ProductFilter
+from .pagination import ProductPagination
 from .models import Product, Cart, CartItem, Category, Order, OrderItem
 from .serializers import ProductSerializer,CategorySerializer, CartSerializer, CartItemSerializer, RegisterSerializer, UserSerializer
 
@@ -15,10 +16,12 @@ class ProductListView(generics.ListAPIView):
     queryset=Product.objects.select_related('category').order_by('-created_at','-id')
     serializer_class=ProductSerializer
     permission_classes=[AllowAny]
-    filter_backends=[DjangoFilterBackend,filters.SearchFilter]
+    filter_backends=[DjangoFilterBackend,filters.SearchFilter,filters.OrderingFilter]
     filterset_class=ProductFilter
     search_fields=['name','description','category__name']
-    pagination_class=None
+    ordering_fields = ['price','name','created_at','id']
+    ordering = ['-created_at', '-id']
+    pagination_class=ProductPagination
 
 
 @api_view(['GET'])
