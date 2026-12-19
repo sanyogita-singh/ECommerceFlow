@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { saveToken } from "../utils/auth";
 
 function Login() {
@@ -68,9 +68,11 @@ function Login() {
         <div className="mt-4 text-center">
           <p>
             Don't have an account?{" "}
-            <a href="/register" className="text-blue-500 hover:underline">
-              Register
-            </a>
+            <Link
+                  to="/signup"
+                  className="text-emerald-800 hover:underline">
+                  Register
+              </Link>
           </p>
         </div>
       </div>

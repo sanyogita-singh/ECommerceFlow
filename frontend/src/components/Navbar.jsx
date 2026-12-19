@@ -1,52 +1,144 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, NavLink } from 'react-router-dom';
 import { useCart } from '../context/CardContext.jsx';
 import { clearToken } from '../utils/auth.js';
 import { getToken } from '../utils/auth.js';
 import SearchBar from './SearchBar.jsx';
+import {ShoppingBag, UserRound, LogOut} from "lucide-react";
 
 function Navbar() {
-    const {cartItems} = useCart();
+    const {cartItems, clearCart} = useCart();
     const navigate = useNavigate();
-    const cartCount = cartItems.reduce((total, item) => total + item.quantity, 0);
 
     const isLoggedIn = !!getToken(); // Check if the user is logged in based on the presence of an access token
+    const cartCount = isLoggedIn
+        ? cartItems.reduce(
+            (total, item) => total + item.quantity, 0
+        )
+        : 0;
 
     const handleLogout = () => {
         clearToken(); // Clear the token from local storage
+        clearCart();
         navigate('/login'); // Redirect to the login page
     };
 
-    return (
-        <nav className="bg-white shadow-sm p-4
-                flex flex-wrap justify-between
-                items-center gap-4
-                sticky top-0 w-full z-50">
-            <Link to="/" className="text-xl font-bold text-gray-800 hover:text-gray-600 transition-colors duration-300">
-                Gunjan's Store
-            </Link>
-            <SearchBar/>
-            <div className="flex items-center space-x-4">
-                {!isLoggedIn ? (
-                   <>
-                   <Link to="/login" className="text-gray-800 hover:text-gray-600 transition-colors duration-300">
-                   Login</Link>
-                   <Link to="/signup" className="text-gray-800 hover:text-gray-600 transition-colors duration-300">
-                   Signup</Link>
-                   </> 
-                ) : (
-                    <button onClick={handleLogout} className="text-gray-800 hover:text-gray-600 transition-colors duration-300">
-                        Logout
-                    </button>
-                )}
+    const navStyle = ({ isActive }) =>
+        isActive
+            ? "text-emerald-900 font-semibold"
+            : "text-stone-600 hover:text-emerald-900";
+
+
+        return (
+        <header className="sticky top-0 z-50 bg-white
+                           border-b border-stone-200 shadow-sm">
+
+            <div className="max-w-7xl mx-auto px-4 md:px-8
+                            py-4 flex flex-wrap lg:flex-nowrap
+                            items-center gap-4 lg:gap-8">
+
+                {/* Brand */}
+
+                <Link
+                    to="/"
+                    className="order-1 text-xl md:text-2xl
+                               font-bold tracking-tight
+                               text-emerald-900"
+                >
+                    ECommerceFlow.
+                </Link>
+
+                {/* Navigation Links */}
+
+                <nav
+                    aria-label="Main navigation"
+                    className="order-4 lg:order-2 w-full
+                               lg:w-auto flex items-center
+                               justify-center gap-6 text-sm"
+                >
+
+                    <NavLink
+                        to="/"
+                        end
+                        className={navStyle}
+                    >
+                        Home
+                    </NavLink>
+
+                    <NavLink
+                        to="/shop"
+                        className={navStyle}
+                    >
+                        Shop
+                    </NavLink>
+
+                </nav>
+
+                {/* Search Bar */}
+
+                <div className="order-3 w-full lg:w-auto lg:flex-1">
+                    <SearchBar />
+                </div>
+
+                {/* Account and Cart */}
+
+                <div className="order-2 lg:order-4 ml-auto
+                                flex items-center gap-4">
+
+                    {isLoggedIn ? (
+
+                        <button
+                            onClick={handleLogout}
+                            className="flex items-center gap-2
+                                       hover:text-emerald-800"
+                        >
+                            <LogOut size={20} />
+
+                            <span className="hidden sm:inline text-sm">
+                                Logout
+                            </span>
+
+                        </button>
+
+                    ) : (
+
+                        <Link
+                            to="/login"
+                            className="flex items-center gap-2"
+                        >
+                            <UserRound size={22} />
+
+                            <span className="hidden sm:inline text-sm">
+                                Login
+                            </span>
+                        </Link>
+
+                    )}
+
+                    <Link
+                        to="/cart"
+                        aria-label={`Shopping cart, ${cartCount} items`}
+                        className="relative hover:text-emerald-800"
+                    >
+
+                        <ShoppingBag size={24} />
+
+                        {cartCount > 0 && (
+                            <span className="absolute -top-2 -right-2
+                                             bg-emerald-900 text-white
+                                             text-xs rounded-full
+                                             min-w-5 h-5 px-1 flex
+                                             items-center justify-center">
+                                {cartCount}
+                            </span>
+                        )}
+
+                    </Link>
+
+                </div>
+
             </div>
-            <Link to="/cart" className="relative text-gray-800 hover:text-gray-600 transition-colors duration-300">
-                 Cart 🛒{cartCount > 0 && (
-                    <span className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full text-xs w-5 h-5 flex items-center justify-center">
-                        {cartCount}
-                    </span>
-                )}
-            </Link>
-        </nav>
+
+        </header>
     );
 }
 export default Navbar;

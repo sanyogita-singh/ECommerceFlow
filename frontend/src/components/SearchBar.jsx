@@ -1,7 +1,9 @@
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
+import { Search } from "lucide-react";
 
 function SearchBar(){
     const navigate=useNavigate();
+    const {pathname} = useLocation();
     const [searchParams] = useSearchParams();
 
     const currentSearch=searchParams.get("search") || "";
@@ -26,26 +28,30 @@ function SearchBar(){
 
     return (
         <form
-            key={currentSearch}
+            key={`${pathname}-${currentSearch}`}
             onSubmit={handleSearch}
-            className="flex w-full md:flex-1 md:max-w-lg
-                       order-last md:order-none">
+            className="flex items-center gap-3
+                       bg-stone-100 border border-stone-200
+                       rounded-full px-4 py-2
+                       focus-within:border-emerald-800">
+            <Search
+                size={20}
+                className="text-stone-500 shrink-0"
+            />
             <input
                 type="search"
                 name="search"
                 aria-label="Search products"
                 defaultValue={currentSearch}
                 placeholder="Search for products..."
-                className="w-full border border-gray-300
-                           rounded-l-lg px-4 py-2
-                           focus:outline-none
-                           focus:border-emerald-700"/>
+                className="min-w-0 flex-1 bg-transparent
+                           outline-none text-sm"/>
 
             <button
                 type="submit"
-                className="bg-emerald-800 text-white
-                           px-5 py-2 rounded-r-lg
-                           hover:bg-emerald-900">
+                className="bg-emerald-900 text-white
+                           rounded-full px-4 py-2
+                           text-sm hover:bg-emerald-800">
                 Search
             </button>
         </form>

@@ -1,1 +1,21 @@
 @import "tailwindcss";
+
+body {
+    margin: 0;
+    font-family: "Inter", system-ui, sans-serif;
+    background-color: #fafaf9;
+    color: #1c1917;
+}
+
+button:not(:disabled) {
+    cursor: pointer;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+::selection {
+    background-color: #d1fae5;
+    color: #064e3b;
+}

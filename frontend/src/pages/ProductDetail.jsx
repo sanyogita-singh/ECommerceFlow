@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
 import { useCart } from "../context/CardContext.jsx";
 
@@ -58,7 +58,11 @@ function ProductDetail() {
                         <p className="text-gray-600 font-medium p-4">{product.description}</p>
                         <button onClick={handleAddToCart} className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors duration-300">Add to Cart 🛒</button>
                         <div className="flex gap-4 mt-4">
-                            <a href="/" className="text-blue-500 hover:underline"> &larr; Back to Products</a>
+                            <Link
+                                to="/shop"
+                                className="text-emerald-800 hover:underline">
+                                ← Back to Products
+                            </Link>
                         </div>
                     </div>
                 </div>
