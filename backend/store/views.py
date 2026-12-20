@@ -3,17 +3,20 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from django.contrib.auth.models import User
 from rest_framework import status
+from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework import generics, filters
+from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
+from django.db.models import Avg,Count,F
 from .filters import ProductFilter
 from .pagination import ProductPagination
-from .models import Product, Cart, CartItem, Category, Order, OrderItem
-from .serializers import ProductSerializer,CategorySerializer, CartSerializer, CartItemSerializer, RegisterSerializer, UserSerializer
+from .models import Product, Cart, CartItem, Category, Order, OrderItem, Review
+from .serializers import ProductSerializer,CategorySerializer, CartSerializer, CartItemSerializer, RegisterSerializer, UserSerializer, CartItemIdSerializer, CartQuantitySerializer, ReviewSerializer, CartAddSerializer
 
 # Create your views here.
 
 class ProductListView(generics.ListAPIView):
-    queryset=Product.objects.select_related('category').order_by('-created_at','-id')
+    queryset=Product.objects.select_related('category').order_by('-created_at','-id').annotate(average_rating=Avg('reviews__rating'),review_count=Count('reviews'))
     serializer_class=ProductSerializer
     permission_classes=[AllowAny]
     filter_backends=[DjangoFilterBackend,filters.SearchFilter,filters.OrderingFilter]
@@ -26,12 +29,11 @@ class ProductListView(generics.ListAPIView):
 
 @api_view(['GET'])
 def get_product(request, pk):
-    try:
-        product = Product.objects.get(id=pk)
-        serializer = ProductSerializer(product, many=False)
-        return Response(serializer.data)
-    except Product.DoesNotExist:
-        return Response({'error': 'Product not found'}, status=404)
+    queryset=Product.objects.select_related('category').order_by('-created_at','-id').annotate(average_rating=Avg('reviews__rating'),review_count=Count('reviews'))
+    product = get_object_or_404(queryset,id=pk)
+    serializer = ProductSerializer(product, context={'request':request})
+    return Response(serializer.data)
+   
     
 @api_view(['GET'])
 def get_categories(request):
@@ -49,40 +51,51 @@ def get_cart(request):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def add_cart(request):
-    product_id=request.data.get('product_id')
-    product = Product.objects.get(id=product_id)
+    serializer = CartAddSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    product_id = serializer.validated_data['product_id']
+    quantity = serializer.validated_data['quantity']
+    product = get_object_or_404(Product,id=product_id)
     cart, created = Cart.objects.get_or_create(user=request.user)
-    item, created = CartItem.objects.get_or_create(cart=cart, product=product)
+    item, created = CartItem.objects.get_or_create(cart=cart,product=product,
+        defaults={
+            'quantity': quantity
+        })
     if not created:
-        item.quantity += 1
-        item.save()
-    return Response({'message': 'Product added to cart', 'cart': CartSerializer(cart).data})
+        CartItem.objects.filter(id=item.id).update(
+            quantity=F('quantity') + quantity
+        )
+    return Response({
+        'message': 'Product added to cart',
+        'cart': CartSerializer(cart).data
+    })
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def remove_cart(request):
-    item_id=request.data.get('item_id')
-    CartItem.objects.filter(id=item_id).delete()
-    return Response({'message': 'Item removed from cart'})
+    serializer=CartItemIdSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    item_id=serializer.validated_data['item_id']
+    item=get_object_or_404(CartItem,id=item_id,cart__user=request.user)
+    item.delete()
+    return Response({'message':'Item removed from cart'})
+
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def update_cart_quantity(request):
-    item_id=request.data.get('item_id')
-    quantity=request.data.get('quantity')
-    if item_id is None or quantity is None:
-        return Response({'error': 'Item ID and quantity are required'}, status=400)
-    try:
-        item=CartItem.objects.get(id=item_id)
-        if int(quantity) < 1:
-            item.delete()
-            return Response({'message': 'Item removed from cart'})
-        item.quantity = int(quantity)
-        item.save()
-        serializer = CartItemSerializer(item)
-        return Response(serializer.data)
-    except CartItem.DoesNotExist:
-        return Response({'error': 'Item not found'}, status=404)
+    serializer=CartQuantitySerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    item_id=serializer.validated_data['item_id']
+    quantity=serializer.validated_data['quantity']
+    item=get_object_or_404(CartItem,id=item_id,cart__user=request.user)
+    if quantity==0:
+        item.delete()
+        return Response({'message':'Item removed from cart'})
+    item.quantity = int(quantity)
+    item.save(update_fields=['quantity'])
+    return Response(CartItemSerializer(item).data)
+    
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
@@ -125,4 +138,71 @@ def register_view(request):
         return Response({'message': 'User registered successfully','user':UserSerializer(user).data}, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         
+def review_payload(product, request):
+    reviews = Review.objects.filter(
+        product=product
+    ).select_related('user').order_by(
+        '-updated_at', '-id'
+    )
+    summary = reviews.aggregate(
+        average_rating=Avg('rating'),
+        review_count=Count('id')
+    )
+    distribution = dict(
+        reviews.order_by()
+        .values_list('rating')
+        .annotate(total=Count('id'))
+    )
+    my_review = None
+    if request.user.is_authenticated:
+        my_review = reviews.filter(
+            user=request.user
+        ).first()
+    return {
+        **summary,
+        'distribution': distribution,
+        'reviews': ReviewSerializer(
+            reviews[:20],
+            many=True
+        ).data,
+        'my_review': ReviewSerializer(my_review).data
+        if my_review else None
+    }
 
+
+@api_view(['GET', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticatedOrReadOnly])
+def product_reviews(request, pk):
+    product = get_object_or_404(
+        Product,
+        id=pk
+    )
+    if request.method == 'GET':
+        return Response(
+            review_payload(product, request)
+        )
+    if request.method == 'PUT':
+        serializer = ReviewSerializer(
+            data=request.data
+        )
+        serializer.is_valid(
+            raise_exception=True
+        )
+        Review.objects.update_or_create(
+            product=product,
+            user=request.user,
+            defaults={
+                'rating': serializer.validated_data['rating'],
+                'comment': serializer.validated_data.get(
+                    'comment', ''
+                )
+            }
+        )
+    if request.method == 'DELETE':
+        Review.objects.filter(
+            product=product,
+            user=request.user
+        ).delete()
+    return Response(
+        review_payload(product, request)
+    )

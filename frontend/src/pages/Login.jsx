@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
-import { saveToken } from "../utils/auth";
+import { useNavigate, Link, useLocation } from "react-router-dom";
+import {useAuth} from '../context/AuthContext';
 
 function Login() {
   const BASE_URL = import.meta.env.VITE_DJANGO_BASE_URL;
   const [form, setForm] = useState({ username: "", password: "" });
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
+  const { login } = useAuth();
+  const location = useLocation();
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -14,26 +17,26 @@ function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setMessage(""); // Clear previous messages
-    try{
-        const response = await fetch(`${BASE_URL}/api/token/`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(form),
+    setLoading(true);
+    setMessage(""); 
+
+     try {
+        await login(form);
+        const from = location.state?.from;
+        const destination =
+            typeof from === "string" &&
+            from.startsWith("/") &&
+            !from.startsWith("//")
+                ? from
+                : "/";
+
+        navigate(destination, {
+            replace: true
         });
-        const data = await response.json();
-        if (response.ok) {
-            saveToken(data);
-            setMessage("Login successful!");
-            setTimeout(() => {
-                navigate("/"); // Redirect to home page after 1 second
-            }, 800);
-        } else {
-            setMessage(data.detail || "Login failed. Please try again.");
-        }
     } catch (error) {
-        console.error("Error during login:", error);
-        setMessage("An error occurred. Please try again later.");
+        setMessage(error.message);
+    } finally {
+        setLoading(false);
     }
   };
 
@@ -60,8 +63,10 @@ function Login() {
             required/>
           <button
             type="submit"
-            className="w-full bg-blue-500 text-white p-2 rounded hover:bg-blue-600">
-            Login
+            disabled={loading}
+            className="w-full bg-emerald-900 text-white
+               rounded-lg p-3 disabled:opacity-50">
+                  {loading ? "Logging in..." : "Login"}
           </button>
         </form>
         {message && <p className="mt-4 text-red-500">{message}</p>}

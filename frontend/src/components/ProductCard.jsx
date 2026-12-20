@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ImageOff } from "lucide-react";
+import RatingSummary from "./RatingSummary";
 
 function ProductCard({ product }) {
 
@@ -80,6 +81,11 @@ function ProductCard({ product }) {
                     {product.name}
 
                 </h3>
+                
+                <RatingSummary
+                    rating={product.average_rating}
+                    reviewCount={product.review_count}
+                />
 
                 <p className="text-xl font-bold text-emerald-900">
                     {formattedPrice}

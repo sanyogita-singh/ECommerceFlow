@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
-from .models import Category, Product, CartItem, Cart
+from .models import Category, Product, CartItem, Cart, Review
 
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
@@ -9,6 +9,8 @@ class CategorySerializer(serializers.ModelSerializer):
 
 class ProductSerializer(serializers.ModelSerializer):
     category = CategorySerializer(read_only=True)
+    average_rating=serializers.FloatField(read_only=True,allow_null=True,default=None)
+    review_count=serializers.IntegerField(read_only=True,default=0)
     class Meta:
         model = Product
         fields = '__all__'
@@ -29,6 +31,12 @@ class CartSerializer(serializers.ModelSerializer):
     class Meta:
         model = Cart
         fields = "__all__"
+
+class CartItemIdSerializer(serializers.Serializer):
+    item_id=serializers.IntegerField(min_value=1)
+
+class CartQuantitySerializer(CartItemIdSerializer):
+    quantity=serializers.IntegerField(min_value=0)
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
@@ -54,3 +62,38 @@ class RegisterSerializer(serializers.ModelSerializer):
         password=validate_data['password']
         user=User.objects.create_user(username=username, email=email, password=password)
         return user
+
+class ReviewSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(
+        source='user.username',
+        read_only=True
+    )
+    rating = serializers.IntegerField(
+        min_value=1,
+        max_value=5
+    )
+    comment = serializers.CharField(
+        max_length=1000,
+        required=False,
+        allow_blank=True
+    )
+    class Meta:
+        model = Review
+        fields = [
+            'id',
+            'username',
+            'rating',
+            'comment',
+            'created_at',
+            'updated_at'
+        ]
+
+class CartAddSerializer(serializers.Serializer):
+    product_id = serializers.IntegerField(
+        min_value=1
+    )
+    quantity = serializers.IntegerField(
+        min_value=1,
+        max_value=99,
+        default=1
+    ) 

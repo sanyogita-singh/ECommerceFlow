@@ -27,8 +27,8 @@ function App() {
           <Route path="/" element={<HomeEntry />} />
           <Route path="/shop" element={<ProductList />} />
           <Route path="/products/:id" element={<ProductDetail />} />
-          <Route path="/cart" element={<CartPage />} />
           <Route element={<PrivateRouter/>}>
+            <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckOutPage />} />
           </Route>
           <Route path="/login" element={<Login />} />

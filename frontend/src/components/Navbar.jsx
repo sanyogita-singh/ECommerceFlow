@@ -1,25 +1,33 @@
 import { Link, useNavigate, NavLink } from 'react-router-dom';
 import { useCart } from '../context/CardContext.jsx';
-import { clearToken } from '../utils/auth.js';
-import { getToken } from '../utils/auth.js';
+import { useState } from 'react';
+import {useAuth} from '../context/AuthContext.jsx';
 import SearchBar from './SearchBar.jsx';
 import {ShoppingBag, UserRound, LogOut} from "lucide-react";
 
 function Navbar() {
-    const {cartItems, clearCart} = useCart();
-    const navigate = useNavigate();
+    const { isLoggedIn, logout } = useAuth();
+    const { cartItems } = useCart();
+    const [logoutError, setLogoutError] = useState("");
+    const [loggingOut, setLoggingOut] = useState(false);
 
-    const isLoggedIn = !!getToken(); // Check if the user is logged in based on the presence of an access token
     const cartCount = isLoggedIn
         ? cartItems.reduce(
             (total, item) => total + item.quantity, 0
         )
         : 0;
 
-    const handleLogout = () => {
-        clearToken(); // Clear the token from local storage
-        clearCart();
-        navigate('/login'); // Redirect to the login page
+    const handleLogout = async () => {
+        setLoggingOut(true);
+        setLogoutError("");
+        try {
+            await logout();
+            Navigate('/login');
+        } catch(error) {
+                setLogoutError(error.message)
+        } finally {
+                setLoggingOut(false);
+        }
     };
 
     const navStyle = ({ isActive }) =>
@@ -88,6 +96,7 @@ function Navbar() {
 
                         <button
                             onClick={handleLogout}
+                            disabled={loggingOut}
                             className="flex items-center gap-2
                                        hover:text-emerald-800"
                         >
