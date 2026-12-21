@@ -51,6 +51,14 @@ class Cart(models.Model):
     user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True)
     created_at=models.DateTimeField(auto_now_add=True)
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user'],
+                name='unique_cart_per_user'
+            )
+        ]
+
     def __str__(self):
         return f"Cart {self.id} for {self.user.username}"
 
@@ -62,6 +70,21 @@ class CartItem(models.Model):
     cart=models.ForeignKey(Cart,related_name='items',on_delete=models.CASCADE)
     product=models.ForeignKey(Product,on_delete=models.CASCADE)
     quantity=models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['cart', 'product'],
+                name='unique_product_per_cart'
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    quantity__gte=1,
+                    quantity__lte=99
+                ),
+                name='valid_cart_item_quantity'
+            )
+        ]
 
     def __str__(self):
         return f"{self.quantity} of {self.product.name}"

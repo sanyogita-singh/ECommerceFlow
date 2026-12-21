@@ -1,15 +1,45 @@
-import {createContext, useState, useEffect, useContext, useCallback} from 'react';
+import {createContext, useState, useEffect, useContext, useCallback, useRef} from 'react';
 import { authFetch, getToken, getSessionVersion } from '../utils/auth';
 import {useAuth} from './AuthContext';
 
-const CardContext = createContext();
+const CardContext = createContext(null);
+
+async function readCartResponse(response) {
+    const data = await response.json()
+        .catch(() => null);
+    if (!response.ok) {
+        const message =
+            data?.detail ||
+            data?.quantity?.[0] ||
+            data?.item_id?.[0] ||
+            data?.product_id?.[0] ||
+            `Cart request failed (${response.status})`;
+        throw new Error(message);
+    }
+    if (!data) {
+        throw new Error("Invalid cart response");
+    }
+    return data;
+}
 
 export const CardProvider = ({children}) => {
     const BASE_URL = import.meta.env.VITE_DJANGO_BASE_URL;
     const [cartItems, setCartItems] = useState([]);
     const [total, setTotal] = useState(0);
     const { status, sessionVersion } = useAuth();
-    console.log(cartItems)
+    const [cartLoading, setCartLoading] = useState(false);
+    const [cartBusy, setCartBusy] = useState(false);
+    const [cartError, setCartError] = useState("");
+    const requestRef = useRef(0);
+    const mutationRef = useRef(null);
+
+    const applyCart = useCallback((cart) => {
+        if (!cart || !Array.isArray(cart.items)) {
+            throw new Error("Invalid cart data");
+        }
+        setCartItems(cart.items);
+        setTotal(Number(cart.total || 0));
+    }, []);
 
     //Fetch cart items from backend
     const fetchCart = useCallback(async (signal) => {
@@ -17,107 +47,124 @@ export const CardProvider = ({children}) => {
             return;
         }
         const version = getSessionVersion();
+        const requestId = ++requestRef.current;
+        const isCurrent = () =>
+            version === getSessionVersion() &&
+            requestId === requestRef.current &&
+            !signal?.aborted;
+        setCartLoading(true);
+        setCartError("");
+
         try {
             const response = await authFetch(`${BASE_URL}/api/cart/`,{signal});
-            if(!response.ok){
-                throw new Error(
-                    `Failed to fetch cart:${response.status}`
-                );
+            const data = await readCartResponse(
+                response
+            );
+            if (isCurrent()) {
+                applyCart(data);
             }
-
-            const data = await response.json();
-            if (
-                signal?.aborted || version!==getSessionVersion()
-            ) {
-                return ;
-            }
-
-            setCartItems(data.items || []);
-            setTotal(data.total || 0);
-            
         } catch (error) {
-            if (error.name !== "AbortError"){
-            console.error('Error fetching cart items:', error);
+            if (error.name !== "AbortError" && isCurrent()){
+            setCartError(error.message);
+            }
+        } finally {
+            if (isCurrent()) {
+                setCartLoading(false);
+            }
         }
-    }
-    },[BASE_URL]);
+    },[BASE_URL,applyCart]);
 
     useEffect(() => {
         const controller = new AbortController();
+        requestRef.current++;
+        mutationRef.current = null;
         setCartItems([]);
         setTotal(0);
+        setCartError("");
+        setCartBusy(false);
+        setCartLoading(false);
         if (status === "authenticated") {
             fetchCart(controller.signal);
         }
         return () => controller.abort();
     }, [status, sessionVersion, fetchCart]);
 
-    //Add item to cart
-    const addToCart = async (productId, quantity=1) => {
-        try {
-            const response = await authFetch(`${BASE_URL}/api/cart/add/`, {
-                method: 'POST',
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({product_id:productId,quantity:quantity})
-            });
-            if (!response.ok) {
-                throw new Error("Failed to add product to cart");
-            }
-            await fetchCart(); 
-            return true; // Refresh cart after adding item
-        } catch (error) {
-            console.error('Error adding item to cart:', error);
+
+
+        const mutateCart = async (path, payload) => {
+        if (!getToken()) return false;
+        const version = getSessionVersion();
+        if (mutationRef.current?.version === version) {
             return false;
         }
-    };
-
-    //Remove item from cart
-    const removeFromCart = async (itemId) => {
+        const operation = { version };
+        mutationRef.current = operation;
+        const isCurrent = () =>
+            version === getSessionVersion() &&
+            mutationRef.current === operation;
+        setCartBusy(true);
+        setCartError("");
         try {
-            const response = await authFetch(`${BASE_URL}/api/cart/remove/`, {
-                method: 'POST',
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({item_id:itemId})
-            });
-            if (!response.ok) {
-                throw new Error("Failed to remove product to cart");
-            }
-            await fetchCart(); // Refresh cart after removing item
+            const response = await authFetch(
+                `${BASE_URL}${path}`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(payload)
+                }
+            );
+            const data = await readCartResponse(
+                response
+            );
+            if (!isCurrent()) return false;
+            applyCart(data.cart);
+            // Prevent an older GET response from
+            // overwriting the updated cart
+            requestRef.current++;
+            setCartLoading(false);
+            setCartError("");
+            return true;
         } catch (error) {
-            console.error('Error removing item from cart:', error);
+            if (isCurrent()) {
+                setCartError(error.message);
+            }
+            return false;
+        } finally {
+            if (mutationRef.current === operation) {
+                mutationRef.current = null;
+                if (version === getSessionVersion()) {
+                    setCartBusy(false);
+                }
+            }
         }
     };
 
-    //Update item quantity
-    const updateQuantity =  async (itemId, quantity) => {
-        if (quantity < 1) {
-            await removeFromCart(itemId);
-            return;
-        }   
-        try {
-            const response= await authFetch(`${BASE_URL}/api/cart/update/`, {
-                method: 'POST',
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({item_id:itemId, quantity:quantity})
-            });
-            if (!response.ok) {
-                throw new Error("Failed to update product to cart");
-            }
-            await fetchCart(); // Refresh cart after updating quantity
-        } catch (error) {
-            console.error('Error updating item quantity:', error);
-        }
+
+
+        const addToCart = (productId, quantity = 1) => {
+        return mutateCart("/api/cart/add/", {product_id: productId,quantity: quantity});
     };
 
-    //clear cart
+    const removeFromCart = (itemId) => {
+        return mutateCart("/api/cart/remove/", {item_id: itemId});
+    };
+
+    const updateQuantity = (itemId, quantity) => {
+        return mutateCart("/api/cart/update/", {item_id: itemId,quantity: quantity});
+    };
+
     const clearCart = () => {
+        requestRef.current++;
         setCartItems([]);
         setTotal(0);
-    }
-
+        setCartError("");
+        setCartLoading(false);
+    };
 
     return (
-        <CardContext.Provider value={{cartItems,total, addToCart, removeFromCart, updateQuantity, clearCart}}>
+        <CardContext.Provider value={{cartItems,total,cartLoading,cartBusy,cartError, fetchCart,addToCart, removeFromCart, updateQuantity, clearCart}}>
             {children}
         </CardContext.Provider>
     );

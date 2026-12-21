@@ -19,6 +19,8 @@ class CartItemSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source='product.name', read_only=True)
     product_price = serializers.DecimalField(source='product.price', max_digits=10, decimal_places=2, read_only=True)
     product_image = serializers.ImageField(source='product.image', read_only=True)
+    subtotal = serializers.DecimalField(max_digits=14,decimal_places=2,read_only=True,coerce_to_string=True
+)
     class Meta:
         model = CartItem
         fields = "__all__"
@@ -26,7 +28,12 @@ class CartItemSerializer(serializers.ModelSerializer):
 
 class CartSerializer(serializers.ModelSerializer):
     items = CartItemSerializer(many=True, read_only=True)
-    total = serializers.ReadOnlyField()
+    total = serializers.DecimalField(
+        max_digits=20,
+        decimal_places=2,
+        read_only=True,
+        coerce_to_string=True
+    )
 
     class Meta:
         model = Cart
@@ -36,7 +43,7 @@ class CartItemIdSerializer(serializers.Serializer):
     item_id=serializers.IntegerField(min_value=1)
 
 class CartQuantitySerializer(CartItemIdSerializer):
-    quantity=serializers.IntegerField(min_value=0)
+    quantity=serializers.IntegerField(min_value=0,max_value=99)
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:

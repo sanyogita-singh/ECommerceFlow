@@ -7,7 +7,8 @@ from rest_framework.permissions import IsAuthenticatedOrReadOnly
 from rest_framework import generics, filters
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
-from django.db.models import Avg,Count,F
+from django.db.models import Avg,Count,F, Prefetch
+from django.db import transaction
 from .filters import ProductFilter
 from .pagination import ProductPagination
 from .models import Product, Cart, CartItem, Category, Order, OrderItem, Review
@@ -41,12 +42,25 @@ def get_categories(request):
     serializer = CategorySerializer(categories, many=True)
     return Response(serializer.data)
 
+
+def locked_cart(user):
+    cart, created = Cart.objects.get_or_create(user=user)
+    return Cart.objects.select_for_update().get(pk=cart.pk)
+
+def serialize_cart(cart, request):
+    cart = Cart.objects.prefetch_related(
+        Prefetch(
+            'items',
+            queryset=CartItem.objects.select_related('product').order_by('id')
+        )
+    ).get(pk=cart.pk)
+    return CartSerializer(cart,context={'request': request}).data
+
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def get_cart(request):
     cart, created = Cart.objects.get_or_create(user=request.user)
-    serializer = CartSerializer(cart)
-    return Response(serializer.data)
+    return Response(serialize_cart(cart,request))
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
@@ -56,19 +70,34 @@ def add_cart(request):
     product_id = serializer.validated_data['product_id']
     quantity = serializer.validated_data['quantity']
     product = get_object_or_404(Product,id=product_id)
-    cart, created = Cart.objects.get_or_create(user=request.user)
-    item, created = CartItem.objects.get_or_create(cart=cart,product=product,
-        defaults={
-            'quantity': quantity
-        })
-    if not created:
-        CartItem.objects.filter(id=item.id).update(
-            quantity=F('quantity') + quantity
+    with transaction.atomic():
+        cart = locked_cart(request.user)
+        item, created = CartItem.objects.get_or_create(
+            cart=cart,
+            product=product,
+            defaults={
+                'quantity': quantity
+            }
         )
-    return Response({
-        'message': 'Product added to cart',
-        'cart': CartSerializer(cart).data
-    })
+        if not created:
+            new_quantity = item.quantity + quantity
+            if new_quantity > 99:
+                return Response(
+                    {
+                        'detail': (
+                            'You can add a maximum of '
+                            '99 units of this product.'
+                        )
+                    },
+                    status=400
+                )
+            item.quantity = new_quantity
+            item.save(update_fields=['quantity'])
+
+        return Response({
+            'message': 'Product added to cart',
+            'cart': serialize_cart(cart, request)
+        })
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
@@ -77,9 +106,14 @@ def remove_cart(request):
     serializer.is_valid(raise_exception=True)
     item_id=serializer.validated_data['item_id']
     item=get_object_or_404(CartItem,id=item_id,cart__user=request.user)
-    item.delete()
-    return Response({'message':'Item removed from cart'})
-
+    with transaction.atomic():
+        cart = locked_cart(request.user)
+        item = get_object_or_404(CartItem,id=item_id,cart=cart)
+        item.delete()
+        return Response({
+            'message': 'Item removed successfully',
+            'cart': serialize_cart(cart, request)
+        })
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
@@ -88,13 +122,18 @@ def update_cart_quantity(request):
     serializer.is_valid(raise_exception=True)
     item_id=serializer.validated_data['item_id']
     quantity=serializer.validated_data['quantity']
-    item=get_object_or_404(CartItem,id=item_id,cart__user=request.user)
-    if quantity==0:
-        item.delete()
-        return Response({'message':'Item removed from cart'})
-    item.quantity = int(quantity)
-    item.save(update_fields=['quantity'])
-    return Response(CartItemSerializer(item).data)
+    with transaction.atomic():
+        cart = locked_cart(request.user)
+        item = get_object_or_404(CartItem,id=item_id,cart=cart)
+        if quantity == 0:
+            item.delete()
+        else:
+            item.quantity = quantity
+            item.save(update_fields=['quantity'])
+        return Response({
+            'message': 'Cart updated successfully',
+            'cart': serialize_cart(cart, request)
+        })
     
 
 @api_view(['POST'])
