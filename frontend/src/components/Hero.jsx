@@ -47,7 +47,7 @@ function Hero() {
             <div className="min-h-64 md:min-h-96">
 
                 <img
-                    src="/images/store-hero.jpg"
+                    src={`${import.meta.env.BASE_URL}images/store-hero.jpg`}
                     alt=""
                     className="w-full h-full object-cover"
                 />

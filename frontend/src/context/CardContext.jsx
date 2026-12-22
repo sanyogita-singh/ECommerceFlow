@@ -23,7 +23,7 @@ async function readCartResponse(response) {
 }
 
 export const CardProvider = ({children}) => {
-    const BASE_URL = import.meta.env.VITE_DJANGO_BASE_URL;
+    const BASE_URL = window.location.origin;
     const [cartItems, setCartItems] = useState([]);
     const [total, setTotal] = useState(0);
     const { status, sessionVersion } = useAuth();

@@ -19,10 +19,19 @@ from django.contrib import admin
 from django.urls import path,include
 import backend.settings as settings
 from django.conf.urls.static import static
+from django.urls import re_path
+from store.views import frontend
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/",include('store.urls')),
+]
+urlpatterns += [
+    re_path(
+        r"^(?!(?:api|admin|static|media)(?:/|$)).*$",
+        frontend,
+        name="frontend"
+    ),
 ]
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -4,7 +4,7 @@ import {UserRound,UserRoundPlus,Mail,LockKeyhole,Eye,EyeOff} from "lucide-react"
 
 
 function Signup() {
-  const BASE_URL = import.meta.env.VITE_DJANGO_BASE_URL;
+  const BASE_URL = window.location.origin;
   const [form, setForm] = useState({ username: "", email: "", password: "", password2: "" });
   const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);

@@ -11,6 +11,10 @@ from django.db.models import Avg,Count,F, Prefetch
 from django.db import transaction
 from .filters import ProductFilter
 from .pagination import ProductPagination
+from django.conf import settings
+from django.http import FileResponse, Http404
+from django.views.decorators.http import require_safe
+from django.views.decorators.cache import never_cache
 from .models import Product, Cart, CartItem, Category, Order, OrderItem, Review
 from .serializers import ProductSerializer,CategorySerializer, CartSerializer, CartItemSerializer, RegisterSerializer, UserSerializer, CartItemIdSerializer, CartQuantitySerializer, ReviewSerializer, CartAddSerializer
 
@@ -250,4 +254,15 @@ def product_reviews(request, pk):
         ).delete()
     return Response(
         review_payload(product, request)
+    )
+
+@require_safe
+@never_cache
+def frontend(request):
+    index_file = settings.FRONTEND_DIST / "index.html"
+    if not index_file.exists():
+        raise Http404("Frontend build not available")
+    return FileResponse(
+        open(index_file, "rb"),
+        content_type="text/html"
     )

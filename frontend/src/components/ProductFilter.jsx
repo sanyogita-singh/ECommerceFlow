@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 
 function ProductFilters() {
 
-    const BASEURL = import.meta.env.VITE_DJANGO_BASE_URL;
+    const BASEURL = window.location.origin;
 
     const [categories, setCategories] = useState(null);
 

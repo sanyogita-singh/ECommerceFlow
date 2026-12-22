@@ -9,7 +9,7 @@ import ProductCard from "../components/ProductCard";
 
 function Home() {
 
-    const BASEURL = import.meta.env.VITE_DJANGO_BASE_URL;
+    const BASEURL = window.location.origin;
 
     const [categories, setCategories] = useState([]);
     const [products, setProducts] = useState([]);

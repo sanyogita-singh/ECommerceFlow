@@ -15,7 +15,7 @@ function ProductList() {
   const search = searchParams.get("search") || "";
   const queryString=searchParams.toString();
 
-  const BASEURL = import.meta.env.VITE_DJANGO_BASE_URL;
+  const BASEURL = window.location.origin;
 
   useEffect(() => {
     const controller = new AbortController();

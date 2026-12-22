@@ -215,3 +215,8 @@ if DEBUG:
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
+FRONTEND_DIST = BASE_DIR.parent / "frontend" / "dist"
+
+STATICFILES_DIRS = [
+    ("frontend", FRONTEND_DIST)
+] if FRONTEND_DIST.exists() else []

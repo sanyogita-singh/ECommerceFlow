@@ -6,7 +6,7 @@ import {ArrowLeft,ShoppingBag,MapPin,Wallet,ArrowRight,CreditCard,Banknote} from
 
 
 function CheckOutPage() {
-    const BASE_URL = import.meta.env.VITE_DJANGO_BASE_URL;
+    const BASE_URL = window.location.origin;
     const navigate = useNavigate();
     const { cartItems, total, clearCart } = useCart();
 

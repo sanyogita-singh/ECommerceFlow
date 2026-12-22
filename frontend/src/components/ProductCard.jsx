@@ -4,7 +4,7 @@ import RatingSummary from "./RatingSummary";
 
 function ProductCard({ product }) {
 
-    const BASEURL = import.meta.env.VITE_DJANGO_BASE_URL;
+    const BASEURL = window.location.origin;
 
     const imageUrl = product.image
         ? new URL(product.image, BASEURL).href

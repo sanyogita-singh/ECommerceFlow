@@ -8,7 +8,7 @@ const formatter = new Intl.NumberFormat("en-IN", {style: "currency",currency: "I
 function CartPage() {
     const navigate = useNavigate();
     const { cartItems, total, cartLoading, cartBusy, cartError, fetchCart, removeFromCart, updateQuantity } = useCart();
-    const BASE_URL = import.meta.env.VITE_DJANGO_BASE_URL;
+    const BASE_URL = window.location.origin;
 
     const itemCount = cartItems.reduce((sum, item) => sum + item.quantity,0);
     const disabled = cartBusy || cartLoading;

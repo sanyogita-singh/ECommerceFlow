@@ -4,7 +4,7 @@ import {useAuth} from '../context/AuthContext';
 import {LogIn,UserRound,LockKeyhole,Eye,EyeOff,ArrowRight} from "lucide-react";
 
 function Login() {
-  const BASE_URL = import.meta.env.VITE_DJANGO_BASE_URL;
+  const BASE_URL = window.location.origin;
   const [form, setForm] = useState({ username: "", password: "" });
   const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);

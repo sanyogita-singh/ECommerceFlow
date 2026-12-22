@@ -9,7 +9,7 @@ import {ShoppingBag,Minus,Plus,ImageOff} from "lucide-react";
 
 function ProductDetail() {
     const { id } = useParams();
-    const baseURL = import.meta.env.VITE_DJANGO_BASE_URL;
+    const baseURL = window.location.origin;
     const [product,setProduct] = useState(null);
     const [relatedProducts, setRelatedProducts] =useState([]);
     const [quantity, setQuantity] = useState(1);
