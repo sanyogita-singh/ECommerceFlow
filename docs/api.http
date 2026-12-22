@@ -1,0 +1,72 @@
+@baseUrl = http://127.0.0.1:8000
+@token = {{$dotenv ACCESS_TOKEN}}
+
+### Retrieve all products
+# Public endpoint
+GET {{baseUrl}}/api/products/
+
+
+### Search products
+GET {{baseUrl}}/api/products/?search=shirt
+
+
+### Filter products by category
+GET {{baseUrl}}/api/products/?category=cloths
+
+
+### Pagination
+GET {{baseUrl}}/api/products/?page=2
+
+
+### Retrieve categories
+GET {{baseUrl}}/api/categories/
+
+
+### Retrieve product details
+GET {{baseUrl}}/api/products/1
+
+
+### Retrieve product reviews
+GET {{baseUrl}}/api/products/1/reviews/
+
+
+### Retrieve cart
+# Authentication required
+GET {{baseUrl}}/api/cart/
+Authorization: Bearer {{token}}
+
+
+### Add product to cart
+# Authentication required
+POST {{baseUrl}}/api/cart/add/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "product_id": 1,
+    "quantity": 2
+}
+
+
+### Update cart quantity
+POST {{baseUrl}}/api/cart/update/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "item_id": 1,
+    "quantity": 3
+}
+
+
+### Create order
+POST {{baseUrl}}/api/orders/create/
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "name": "Test User",
+    "address": "Test Address",
+    "phone": "9000000000",
+    "payment_method": "COD"
+}
