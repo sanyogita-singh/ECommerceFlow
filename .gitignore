@@ -1,3 +1,7 @@
+# Environment variables
+.env
+.env.*
+!.env.example
 
 # Python
 __pycache__/
@@ -13,11 +17,6 @@ db.sqlite3-journal
 media/
 staticfiles/
 *.log
-
-# Environment variables
-.env
-.env.*
-!.env.example
 
 # React and Node.js
 node_modules/
@@ -37,3 +36,6 @@ Thumbs.db
 # Testing
 .pytest_cache/
 .coverage
+
+# Logs
+*.log
