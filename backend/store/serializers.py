@@ -1,4 +1,6 @@
 from rest_framework import serializers
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 from django.contrib.auth.models import User
 from .models import Category, Product, CartItem, Cart, Review
 
@@ -51,24 +53,44 @@ class UserSerializer(serializers.ModelSerializer):
          fields = ['id','username','email']
 
 class RegisterSerializer(serializers.ModelSerializer):
-    password=serializers.CharField(write_only=True)
-    password2=serializers.CharField(write_only=True)
-
+    email = serializers.EmailField(required=True)
+    password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False
+    )
+    password2 = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False
+    )
     class Meta:
-        model=User
-        fields=['username', 'email', 'password', 'password2']
-
-    def validate(self,data):
-        if data['password']!=data['password2']:
-            raise serializers.ValidationError("Passwords do not match.")
+        model = User
+        fields = [
+            "username",
+            "email",
+            "password",
+            "password2"
+        ]
+    def validate(self, data):
+        if data["password"] != data["password2"]:
+            raise serializers.ValidationError({
+                "password2": "Passwords do not match."
+            })
+        user = User(
+            username=data["username"],
+            email=data["email"]
+        )
+        try:
+            validate_password(data["password"], user=user)
+        except ValidationError as error:
+            raise serializers.ValidationError({
+                "password": error.messages
+            })
         return data
-
-    def create(self, validate_data):
-        username=validate_data['username']
-        email=validate_data['email']
-        password=validate_data['password']
-        user=User.objects.create_user(username=username, email=email, password=password)
-        return user
+    def create(self, validated_data):
+        validated_data.pop("password2")
+        return User.objects.create_user(
+            **validated_data
+        )
 
 class ReviewSerializer(serializers.ModelSerializer):
     username = serializers.CharField(
@@ -104,3 +126,9 @@ class CartAddSerializer(serializers.Serializer):
         max_value=99,
         default=1
     ) 
+
+class CheckoutSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=150)
+    address = serializers.CharField(max_length=500)
+    phone = serializers.RegexField(regex=r"^[0-9]{10}$")
+    payment_method = serializers.ChoiceField(choices=["COD"])

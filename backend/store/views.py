@@ -16,7 +16,7 @@ from django.http import FileResponse, Http404
 from django.views.decorators.http import require_safe
 from django.views.decorators.cache import never_cache
 from .models import Product, Cart, CartItem, Category, Order, OrderItem, Review
-from .serializers import ProductSerializer,CategorySerializer, CartSerializer, CartItemSerializer, RegisterSerializer, UserSerializer, CartItemIdSerializer, CartQuantitySerializer, ReviewSerializer, CartAddSerializer
+from .serializers import ProductSerializer,CategorySerializer, CartSerializer, CartItemSerializer, RegisterSerializer, UserSerializer, CartItemIdSerializer, CartQuantitySerializer, ReviewSerializer, CartAddSerializer, CheckoutSerializer
 
 # Create your views here.
 
@@ -145,38 +145,43 @@ def update_cart_quantity(request):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def create_order(request):
-    try:
-        data=request.data
-        name=data.get('name')
-        address=data.get('address')
-        phone=data.get('phone')
-        payment_method=data.get('payment_method','COD')
+    serializer = CheckoutSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    with transaction.atomic():
+        cart = locked_cart(request.user)
+        items = list(cart.items.select_related("product"))
 
-        #validate phone number
-        if not phone.isdigit() or len(phone) != 10:
-            return Response({'error': 'Invalid phone number'}, status=400)
+        if not items:
+            return Response({"error": "Cart is empty."},status=400)
 
-        if request.data.get("payment_method") != "COD":
-            return Response(
-                {"error": "Only Cash on Delivery is supported."},status=400)
+        total = sum(
+            item.product.price * item.quantity
+            for item in items
+        )
+        order = Order.objects.create(
+            user=request.user,
+            total_amount=total
+        )
 
-        #get cart for the user
-        cart,created=Cart.objects.get_or_create(user=request.user)
-        if not cart.items.exists():
-            return Response({'error': 'Cart is empty'}, status=400)
-
-        total=sum(item.product.price * item.quantity for item in cart.items.all())
-
-        order=Order.objects.create(user=request.user,total_amount=total)
-        for item in cart.items.all():
-            OrderItem.objects.create(order=order,product=item.product,quantity=item.quantity, price=item.product.price)
-
-        #clear cart
+        OrderItem.objects.bulk_create([
+            OrderItem(
+                order=order,
+                product=item.product,
+                quantity=item.quantity,
+                price=item.product.price
+            )
+            for item in items
+        ])
         cart.items.all().delete()
-        return Response({'message': 'Order created successfully','order_id': order.id}, status=201)
-    except Exception as e:
-        return Response({'error': str(e)}, status=400)
 
+    return Response({
+        "message": "Order created successfully",
+        "order_id": order.id,
+        "payment_method": serializer.validated_data[
+            "payment_method"
+        ]
+    }, status=201)
+    
 
 @api_view(['POST'])
 @permission_classes([AllowAny])

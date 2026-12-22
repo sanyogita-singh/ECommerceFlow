@@ -205,12 +205,7 @@ X_FRAME_OPTIONS = "DENY"
 SECURE_SSL_REDIRECT = (
     os.getenv("SECURE_SSL_REDIRECT", "False").lower() == "true"
 )
-SECURE_SSL_REDIRECT=False
 
-if DEBUG:
-    CSRF_TRUSTED_ORIGINS = [
-        "http://localhost:5173"
-    ]
 
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
