@@ -3,7 +3,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from django.contrib.auth.models import User
 from rest_framework import status
-from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.permissions import IsAuthenticatedOrReadOnly, IsAdminUser
 from rest_framework import generics, filters
 from django.shortcuts import get_object_or_404
 from django_filters.rest_framework import DjangoFilterBackend
@@ -29,6 +29,7 @@ class ProductListView(generics.ListAPIView):
 
 
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def get_product(request, pk):
     queryset=Product.objects.select_related('category').order_by('-created_at','-id').annotate(average_rating=Avg('reviews__rating'),review_count=Count('reviews'))
     product = get_object_or_404(queryset,id=pk)
@@ -37,6 +38,7 @@ def get_product(request, pk):
    
     
 @api_view(['GET'])
+@permission_classes([AllowAny])
 def get_categories(request):
     categories = Category.objects.all()
     serializer = CategorySerializer(categories, many=True)
@@ -149,6 +151,10 @@ def create_order(request):
         #validate phone number
         if not phone.isdigit() or len(phone) != 10:
             return Response({'error': 'Invalid phone number'}, status=400)
+
+        if request.data.get("payment_method") != "COD":
+            return Response(
+                {"error": "Only Cash on Delivery is supported."},status=400)
 
         #get cart for the user
         cart,created=Cart.objects.get_or_create(user=request.user)

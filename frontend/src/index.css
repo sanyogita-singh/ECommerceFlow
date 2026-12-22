@@ -19,3 +19,12 @@ html {
     background-color: #d1fae5;
     color: #064e3b;
 }
+
+
+input[type="password"]::-ms-reveal {
+  display: none;
+}
+
+input::-ms-clear {
+  display: none;
+}
