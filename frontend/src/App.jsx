@@ -18,6 +18,11 @@ function HomeEntry() {
         : <Home />;
 }
 
+function ProductListEntry() {
+    const { search } = useLocation();
+    return <ProductList key={search} />;
+}
+
 function App() {
   return (
     <Router>
@@ -26,7 +31,7 @@ function App() {
       <div className="flex-1">
         <Routes>
           <Route path="/" element={<HomeEntry />} />
-          <Route path="/shop" element={<ProductList />} />
+          <Route path="/shop" element={<ProductListEntry />} />
           <Route path="/products/:id" element={<ProductDetail />} />
           <Route element={<PrivateRouter/>}>
             <Route path="/cart" element={<CartPage />} />

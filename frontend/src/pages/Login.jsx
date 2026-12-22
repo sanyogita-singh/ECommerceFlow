@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
-import {useAuth} from '../context/AuthContext';
+import {useAuth} from '../context/auth-context';
 import {LogIn,UserRound,LockKeyhole,Eye,EyeOff,ArrowRight} from "lucide-react";
 
 function Login() {
-  const BASE_URL = window.location.origin;
   const [form, setForm] = useState({ username: "", password: "" });
   const [message, setMessage] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -19,6 +18,7 @@ function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setMessage(""); 
 
@@ -130,13 +130,19 @@ function Login() {
           </div>
         </div>
         {/* Login Button */}
+        {message && (
+          <p role="alert"
+            className="bg-red-50 text-red-600 p-3 rounded-lg">
+            {message}
+          </p>
+        )}
         <button
-          type="submit"
+          type="submit" disabled={loading}
           className="w-full bg-emerald-700 hover:bg-emerald-800
                      text-white py-3 rounded-xl font-semibold
                      flex items-center justify-center gap-2
                      transition-colors">
-          Sign In
+          {loading ? "Signing in..." : "Sign In"}
           <ArrowRight size={18} />
         </button>
       </form>

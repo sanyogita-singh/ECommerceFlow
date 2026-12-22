@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import  { useNavigate, Link } from 'react-router-dom';
-import { useCart } from '../context/CardContext';
+import { useCart } from '../context/cart-context';
 import { authFetch } from '../utils/auth';
 import {ArrowLeft,ShoppingBag,MapPin,Wallet,ArrowRight,CreditCard,Banknote} from "lucide-react";
 
@@ -8,7 +8,7 @@ import {ArrowLeft,ShoppingBag,MapPin,Wallet,ArrowRight,CreditCard,Banknote} from
 function CheckOutPage() {
     const BASE_URL = window.location.origin;
     const navigate = useNavigate();
-    const { cartItems, total, clearCart } = useCart();
+    const { cartItems, total, clearCart, cartLoading, cartBusy} = useCart();
 
     const [form, setForm] = useState({
         name:"",
@@ -26,20 +26,31 @@ function CheckOutPage() {
 
     const handleSubmit = async(e)=>{
         e.preventDefault();
+
+        if (loading || cartBusy || cartLoading) return;
+
+        if (form.payment_method === "ONLINE") {
+          setMessage("Online payment is currently unavailable.");
+          return;
+        }
         setLoading(true);
         setMessage("");
         try {
-            const res = await authFetch(`${BASE_URL}/api/orders/create/`, {
+            const response = await authFetch(`${BASE_URL}/api/orders/create/`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify(form),
             });
-            const data=await res.json();
-            if(res.status === 201){
-                setMessage("Order Placed Successfully!");
-                authFetch(`${BASE_URL}/api/cart/`);
+            const data = await response.json();
+            if (!response.ok) {
+                setMessage(
+                    data.error || data.detail || Object.values(data).flat().join(" ") || "Checkout failed."
+                );
+                return;
+            }
+            if(response.status === 201){
                 clearCart();
                 navigate("/order-success", {state: {orderId: data.order_id,
                     paymentMethod: form.payment_method},
@@ -48,12 +59,12 @@ function CheckOutPage() {
             }else{
                 setMessage("CheckOut Failed!");
             }
-    } catch(error){
+    } catch {
         setMessage("CheckOut Failed!");
     } finally {
         setLoading(false);
     }     
-    }
+    };
 
 
     return (
@@ -255,9 +266,18 @@ function CheckOutPage() {
               </span>
             </div>
           </div>
+          {message && (
+            <p
+              role="alert"
+              className="bg-red-50 border border-red-200
+                        text-red-600 text-sm p-3 rounded-lg"
+            >
+              {message}
+            </p>
+          )}
           <button
             type="submit"
-            disabled={cartItems.length === 0}
+            disabled={loading || cartLoading || cartBusy || cartItems.length === 0}
             className="w-full mt-6 bg-emerald-700
                        hover:bg-emerald-800 text-white
                        py-3 rounded-xl font-semibold
@@ -265,7 +285,7 @@ function CheckOutPage() {
                        transition-colors
                        disabled:opacity-50
                        disabled:cursor-not-allowed">
-            Place Order
+            {loading ? "Placing order..." : "Place Order"}
             <ArrowRight size={18} />
           </button>
         </div>

@@ -30,12 +30,24 @@ function Signup() {
         });
         const data = await response.json();
         if (response.ok) {
-            setMessage("Login successful!");
+            setMessage("Register successful!");
             setTimeout(() => {
                 navigate("/login"); // Redirect to home page after 1 second
             }, 800);
         } else {
-            setMessage(data.detail || "Registration failed. Please try again.");
+            setMessage(
+              data.detail ||
+              Object.entries(data)
+                .map(([field, errors]) =>
+                  `${field}: ${
+                    Array.isArray(errors)
+                      ? errors.join(" ")
+                      : errors
+                  }`
+                )
+                .join(" | ") ||
+              "Registration failed."
+          );
         }
     } catch (error) {
         console.error("Error during registration:", error);
@@ -198,6 +210,15 @@ function Signup() {
             )}
           </div>
           {/* Register Button */}
+          {message && (
+            <p
+              role="alert"
+              className="bg-red-50 border border-red-200
+                        text-red-600 text-sm p-3 rounded-lg"
+            >
+              {message}
+            </p>
+          )}
           <button
             type="submit"
             disabled={form.password !== form.password2}

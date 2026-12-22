@@ -1,8 +1,8 @@
-import {createContext, useState, useEffect, useContext, useCallback, useRef} from 'react';
 import { authFetch, getToken, getSessionVersion } from '../utils/auth';
-import {useAuth} from './AuthContext';
+import { CardContext } from "./cart-context";
+import { useAuth } from "./auth-context";
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-const CardContext = createContext(null);
 
 async function readCartResponse(response) {
     const data = await response.json()
@@ -74,6 +74,8 @@ export const CardProvider = ({children}) => {
         }
     },[BASE_URL,applyCart]);
 
+    /* eslint-disable react-hooks/set-state-in-effect -- Reset cart state when the authentication session changes. */
+
     useEffect(() => {
         const controller = new AbortController();
         requestRef.current++;
@@ -89,7 +91,7 @@ export const CardProvider = ({children}) => {
         return () => controller.abort();
     }, [status, sessionVersion, fetchCart]);
 
-
+/* eslint-enable react-hooks/set-state-in-effect */
 
         const mutateCart = async (path, payload) => {
         if (!getToken()) return false;
@@ -169,4 +171,3 @@ export const CardProvider = ({children}) => {
         </CardContext.Provider>
     );
 };
-export const useCart = () => useContext(CardContext);

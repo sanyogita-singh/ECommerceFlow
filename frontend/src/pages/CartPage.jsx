@@ -1,4 +1,4 @@
-import { useCart } from "../context/CardContext.jsx";
+import { useCart } from "../context/cart-context";
 import { Link, useNavigate } from "react-router-dom";
 import {ShoppingBag,Trash2,Plus,Minus,ImageOff,ArrowRight} from "lucide-react";
 

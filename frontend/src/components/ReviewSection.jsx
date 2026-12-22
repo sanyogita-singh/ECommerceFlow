@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Star } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/auth-context";
 import {authFetch, getSessionVersion} from "../utils/auth";
 import RatingSummary from "./RatingSummary";
 
@@ -22,10 +22,6 @@ function ReviewSection({ productId, onRatingChange }) {
     useEffect(() => {
         const controller = new AbortController();
         const version = getSessionVersion();
-        setData(null);
-        setRating(0);
-        setComment("");
-        setError("");
 
         const loadReviews = async () => {
             try {

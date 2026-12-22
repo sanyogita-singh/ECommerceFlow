@@ -1,7 +1,7 @@
 import { Link, useNavigate, NavLink } from 'react-router-dom';
-import { useCart } from '../context/CardContext.jsx';
+import { useCart } from '../context/cart-context.js';
 import { useState } from 'react';
-import {useAuth} from '../context/AuthContext.jsx';
+import {useAuth} from '../context/auth-context.js';
 import SearchBar from './SearchBar.jsx';
 import {ShoppingBag, UserRound, LogOut} from "lucide-react";
 
@@ -10,6 +10,8 @@ function Navbar() {
     const { cartItems } = useCart();
     const [logoutError, setLogoutError] = useState("");
     const [loggingOut, setLoggingOut] = useState(false);
+
+    const navigate = useNavigate();
 
     const cartCount = isLoggedIn
         ? cartItems.reduce(
@@ -22,7 +24,7 @@ function Navbar() {
         setLogoutError("");
         try {
             await logout();
-            Navigate('/login');
+            navigate('/login',{replace:true});
         } catch(error) {
                 setLogoutError(error.message)
         } finally {
@@ -122,6 +124,12 @@ function Navbar() {
                         </Link>
 
                     )}
+
+                    {logoutError && (
+                        <p role="alert" className="text-sm text-red-600">
+                            {logoutError}
+                        </p>
+                        )}
 
                     <Link
                         to="/cart"

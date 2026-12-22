@@ -1,8 +1,7 @@
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { useCart } from "../context/CardContext.jsx";
-import { useAuth } from "../context/AuthContext";
-import ProductCard from "../components/ProductCard";
+import { useCart } from "../context/cart-context.js";
+import { useAuth } from "../context/auth-context.js";
 import RatingSummary from "../components/RatingSummary";
 import ReviewSection from "../components/ReviewSection";
 import {ShoppingBag,Minus,Plus,ImageOff} from "lucide-react";
@@ -11,14 +10,13 @@ function ProductDetail() {
     const { id } = useParams();
     const baseURL = window.location.origin;
     const [product,setProduct] = useState(null);
-    const [relatedProducts, setRelatedProducts] =useState([]);
     const [quantity, setQuantity] = useState(1);
     const [adding, setAdding] = useState(false);
     const [loading,setLoading] = useState(true);
     const [error,setError] = useState(null);
     const [message, setMessage] = useState("");
     const { addToCart } = useCart();
-    const { isLoggedIn, status } = useAuth();
+    const { isLoggedIn, status, sessionVersion } = useAuth();
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -58,7 +56,7 @@ function ProductDetail() {
         }).format(Number(product.price));
 
     const handleAddToCart = async () => {
-        if (status==='loading'){
+        if (adding || status==='loading'){
             return;
         }
         if (!isLoggedIn){
@@ -66,9 +64,24 @@ function ProductDetail() {
                 state:{from:`/products/${id}`}
         });
         return;
-    }
-    await addToCart(product.id,quantity);
-};
+        }
+        setAdding(true);
+        setMessage("");
+        try {
+            const success = await addToCart(
+            product.id,
+            quantity
+            );
+            setMessage(
+            success
+                ? "Product added to cart successfully!"
+                : "Unable to add product to cart."
+            );
+
+        } finally {
+            setAdding(false);
+        }
+    };
 
     return (
 
@@ -244,7 +257,7 @@ function ProductDetail() {
             {/* Customer Reviews */}
 
             <ReviewSection
-                key={product.id}
+                key={`${product.id}:${sessionVersion}:${isLoggedIn}`}
                 productId={product.id}
                 onRatingChange={(summary) => {
 
@@ -260,36 +273,6 @@ function ProductDetail() {
                     );
                 }}
             />
-
-            {/* Related Products */}
-
-            {relatedProducts.length > 0 && (
-
-                <section className="space-y-6">
-
-                    <h2 className="text-2xl font-bold">
-                        Related Products
-                    </h2>
-
-                    <div className="grid grid-cols-1
-                                    sm:grid-cols-2
-                                    lg:grid-cols-4 gap-6">
-
-                        {relatedProducts.map((item) => (
-
-                            <ProductCard
-                                key={item.id}
-                                product={item}
-                            />
-
-                        ))}
-
-                    </div>
-
-                </section>
-
-            )}
-
         </main>
     );
 }

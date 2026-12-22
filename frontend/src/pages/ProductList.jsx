@@ -20,9 +20,6 @@ function ProductList() {
   useEffect(() => {
     const controller = new AbortController();
 
-    setLoading(true);
-    setError(null);
-
     fetch(`${BASEURL}/api/products/?${queryString}`, {
       signal: controller.signal,
     })
@@ -51,7 +48,6 @@ function ProductList() {
       });
     return () => controller.abort();
   }, [queryString, BASEURL]);
-  console.log("Pagination state:", pagination);
 
   return (
     <div className="min-h-screen bg-gray-50 p-4 md:p-8">
