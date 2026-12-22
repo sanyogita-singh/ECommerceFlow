@@ -48,7 +48,7 @@ function ProductDetail() {
     if (!product) return null;
 
     const imageUrl = product.image
-        ? new URL(product.image, BASEURL).href
+        ? new URL(product.image, baseURL).href
         : null;
 
     const formattedPrice =

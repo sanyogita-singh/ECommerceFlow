@@ -9,6 +9,7 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import Home from "./pages/Home";
 import Footer from "./components/Footer";
+import OrderSuccess from "./pages/OrderSuccess";
 
 function HomeEntry() {
     const { search } = useLocation();
@@ -30,6 +31,7 @@ function App() {
           <Route element={<PrivateRouter/>}>
             <Route path="/cart" element={<CartPage />} />
             <Route path="/checkout" element={<CheckOutPage />} />
+            <Route path="/order-success" element={<OrderSuccess />} />
           </Route>
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
