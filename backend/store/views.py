@@ -160,7 +160,11 @@ def create_order(request):
         )
         order = Order.objects.create(
             user=request.user,
-            total_amount=total
+            total_amount=total,
+            customer_name=serializer.validated_data["name"],
+            address=serializer.validated_data["address"],
+            phone=serializer.validated_data["phone"],
+            payment_method=serializer.validated_data["payment_method"]
         )
 
         OrderItem.objects.bulk_create([

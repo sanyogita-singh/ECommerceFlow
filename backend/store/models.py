@@ -34,6 +34,10 @@ class Order(models.Model):
     user=models.ForeignKey(User,on_delete=models.CASCADE,null=True,blank=True)
     total_amount=models.DecimalField(max_digits=20,decimal_places=2)
     created_at=models.DateTimeField(auto_now_add=True)
+    customer_name = models.CharField(max_length=150, blank=True, default="")
+    address = models.TextField(blank=True, default="")
+    phone = models.CharField(max_length=10, blank=True, default="")
+    payment_method = models.CharField(max_length=10, default="COD")
 
     def __str__(self):
         return f"Order {self.id}"
